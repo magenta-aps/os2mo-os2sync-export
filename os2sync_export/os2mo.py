@@ -796,6 +796,15 @@ def extract_uuid(objects, obj_type) -> str | None:
     return only(set(o.get(obj_type) for o in objects if o.get(obj_type)))
 
 
+def extract_uuids(objects, obj_type) -> set[UUID]:
+    """Extracts all uuids of employees or org_units
+
+    Used for managers where a manager can change org_unit and we need to sync all
+    units that was ever attached to this manager role.
+    """
+    return {UUID(o.get(obj_type)) for o in objects if o.get(obj_type)}
+
+
 async def get_address_org_unit_and_employee_uuids(
     graphql_session: AsyncClientSession, mo_uuid: UUID
 ):
@@ -891,8 +900,7 @@ async def get_manager_org_unit_uuid(graphql_session: AsyncClientSession, mo_uuid
     )
 
     objects = one(result["managers"]["objects"])["validities"]
-    org_unit_uuid = extract_uuid(objects, "org_unit_uuid")
-    return org_unit_uuid
+    return extract_uuids(objects, "org_unit_uuid")
 
 
 async def get_engagement_employee_uuid(

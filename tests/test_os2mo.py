@@ -427,7 +427,7 @@ async def test_get_manager_org_unit_uuid():
             "uuid": str(manager_uuid_mock),
         },
     )
-    assert UUID(result_ou_uuid) == ou_uuid_mock
+    assert result_ou_uuid == {ou_uuid_mock}
 
 
 async def test_get_manager_org_unit_uuid_not_found():

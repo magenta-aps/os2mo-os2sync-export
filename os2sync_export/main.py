@@ -361,25 +361,21 @@ async def amqp_trigger_manager(
         for o in org_units:
             await add_org_unit_event(graphql_client, o)
         return
-    try:
-        ou_uuid = await get_manager_org_unit_uuid(graphql_session, uuid)
-    except ValueError:
-        logger.info(f"Event registered but no manager found with {uuid=}")
-        return
 
-    if ou_uuid and await is_relevant(graphql_session, ou_uuid, settings):
+    ou_uuids = await get_manager_org_unit_uuid(graphql_session, uuid)
+
+    for ou_uuid in ou_uuids:
+        if not await is_relevant(graphql_session, ou_uuid, settings):
+            continue
         try:
             sts_org_unit = await get_sts_orgunit(
                 ou_uuid, settings, graphql_session=graphql_session
             )
         except ValueError:
             logger.info("Related org_unit not found")
-            return
+            continue
         await os2sync_client.update_org_unit(ou_uuid, sts_org_unit)
         logger.info(f"Synced org_unit to fk-org: {ou_uuid}")
-        return
-
-    logger.warn(f"Unable to update manager, could not find owners for: {uuid}")
 
 
 @fastapi_router.post("/event/engagement")
